@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import API from "../components/FormSchema/api";
+import API from "../../components/api";;
   
 function Dashboard() {
     const location=useLocation();
@@ -27,7 +27,7 @@ function Dashboard() {
 
 export default Dashboard;
 
-import { useLocation } from "react-router-dom";
+{/*import { useLocation } from "react-router-dom";
 
 function Dashboard() {
     const location = useLocation();
@@ -39,7 +39,7 @@ function Dashboard() {
         <button onClick={checkendpoint}>click me</button>
         </>
     );
-}
+}*/}
 
  {/*
     export default Dashboard;
