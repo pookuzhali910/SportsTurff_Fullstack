@@ -1,34 +1,48 @@
 
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import API from "../../components/api";
 
 function Login() {
-const location = useLocation();
-const [logindata, setLogindata] = useState({
+    const [logindata, setLogindata] = useState({
         email: "",
         password: ""
-});
-const navigate = useNavigate();
-function handlechange(e) {
-    e.preventDefault();
-    setLogindata({...logindata,
-        [e.target.name]: e.target.value
- });
-}
-const formsubmit = (e) => {
+    });
 
-  e.preventDefault();
-  const registerdata = location.state;
-  console.log("Login data", logindata);
-  console.log("Register data", registerdata);
-  if (logindata.email === registerdata.email && logindata.password === registerdata.password ) {
-  alert("Login Successful"); 
-  navigate("/player/dashboard", { state: logindata });
-}
-  else {
-  alert("Invalid email or password");
-}
-};
+    const navigate = useNavigate();
+
+    function handlechange(e) {
+        setLogindata({
+            ...logindata,
+            [e.target.name]: e.target.value
+        });
+    }
+
+    const formsubmit = async (e) => {
+        e.preventDefault();
+
+        try {
+            const response = await API.post("/api/users/login", {
+                ...logindata,
+                role: "player"
+            });
+
+            if (response.data.success === true) {
+                alert("Login Successful");
+
+                localStorage.setItem("token", response.data.token);
+
+                navigate("/player/dashboard", {
+                    state: response.data.user
+                });
+            }
+
+        } catch (error) {
+            console.log(error.response?.data || error.message);
+            alert(error.response?.data?.message || "Login failed");
+        }
+    };
+
     return (
         <div className="min-h-screen flex items-center justify-center bg-slate-900 px-4">
 
@@ -45,25 +59,47 @@ const formsubmit = (e) => {
                 <form onSubmit={formsubmit}>
 
                     <div className="mb-5">
-                        <label className="block mb-2 font-medium"> Email</label>
-                        <input type="email" placeholder="Enter your email"  required name="email" onChange={handlechange} className="w-full border rounded-lg p-3" />
+                        <label className="block mb-2 font-medium">Email</label>
+                        <input
+                            type="email"
+                            placeholder="Enter your email"
+                            required
+                            name="email"
+                            onChange={handlechange}
+                            className="w-full border rounded-lg p-3"
+                        />
                     </div>
 
                     <div className="mb-6">
-                        <label className="block mb-2 font-medium"> Password </label>
-                        <input type="password" placeholder="Enter your password"   required name="password" onChange={handlechange} className="w-full border rounded-lg p-3"/>
+                        <label className="block mb-2 font-medium">Password</label>
+                        <input
+                            type="password"
+                            placeholder="Enter your password"
+                            required
+                            name="password"
+                            onChange={handlechange}
+                            className="w-full border rounded-lg p-3"
+                        />
                     </div>
 
-                    <button type="submit" className="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700">
-                    Login
+                    <button
+                        type="submit"
+                        className="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700"
+                    >
+                        Login
                     </button>
 
                 </form>
 
-                <p className="text-center mt-5 text-gray-600">Don't have an account?{" "}
-                <button type="button" onClick={() => navigate("/player/register")} className="text-blue-600 font-semibold" >
-                 Register
-                 </button>
+                <p className="text-center mt-5 text-gray-600">
+                    Don't have an account?{" "}
+                    <button
+                        type="button"
+                        onClick={() => navigate("/player/register")}
+                        className="text-blue-600 font-semibold"
+                    >
+                        Register
+                    </button>
                 </p>
 
             </div>

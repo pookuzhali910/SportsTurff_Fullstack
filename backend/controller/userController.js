@@ -5,11 +5,18 @@ const jwt = require("jsonwebtoken")
 
 const registerUser = async(req, res) => {
     try {
-        const { name, email, password, age, phone, gender,role } = req.body
-                  console.log("Received role:", role);
-        
+        const {
+            name,
+            email,
+            password,
+            age,
+            phone,
+            gender,
+            businessName,
+            role
+        } = req.body
 
-        if (!name || !email || !password || !age || !phone || !gender) {
+        if (!name || !email || !password || !phone) {
             return res.status(400).json({
                 success: false,
                 message: "all fields are required"
@@ -23,8 +30,21 @@ const registerUser = async(req, res) => {
             })
         }
 
+        if (role === "player" && (!age || !gender)) {
+            return res.status(400).json({
+                success: false,
+                message: "Age and gender are required"
+            })
+        }
+
+        if (role === "owner" && !businessName) {
+            return res.status(400).json({
+                success: false,
+                message: "Business name is required"
+            })
+        }
+
         const existinguser = await User.findOne({ email })
-        console.log(existinguser)
 
         if (existinguser) {
             return res.status(409).json({
@@ -40,9 +60,10 @@ const registerUser = async(req, res) => {
             name,
             email,
             password: hasedpassword,
-            age,
             phone,
-            gender,
+            age: role === "player" ? age : undefined,
+            gender: role === "player" ? gender : undefined,
+            businessName: role === "owner" ? businessName : undefined,
             role
         })
 
@@ -52,6 +73,7 @@ const registerUser = async(req, res) => {
             success: true,
             message: "Data stored successfully",
             data: {
+                id: data._id,
                 name: data.name,
                 email: data.email,
                 role: data.role
@@ -83,9 +105,14 @@ const registerUser = async(req, res) => {
 
 const loginUser = async(req, res) => {
     try {
-        const { email, password , role } = req.body
+        const { email, password, role } = req.body
 
-        
+        if (!email || !password || !role) {
+            return res.status(400).json({
+                success: false,
+                message: "Email, password and role are required"
+            })
+        }
 
         const user = await User.findOne({ email })
 
@@ -119,8 +146,6 @@ const loginUser = async(req, res) => {
             expiresIn: process.env.JWT_EXPIRES
         })
 
-        console.log(token)
-
         res.status(200).json({
             success: true,
             token: token,
@@ -132,6 +157,7 @@ const loginUser = async(req, res) => {
                 age: user.age,
                 phone: user.phone,
                 gender: user.gender,
+                businessName: user.businessName,
                 role: user.role
             }
         })

@@ -25,13 +25,25 @@ const userSchema = new mongoose.Schema({
 
     age: {
         type: Number,
-        required: true,
-        min: [1, "Enter a valid age"]
+        required: function () {
+            return this.role === "player";
+        },
+        min: [18, "Age must be at least 18"]
     },
 
     gender: {
         type: String,
-        required: true
+        required: function () {
+            return this.role === "player";
+        }
+    },
+
+    businessName: {
+        type: String,
+        required: function () {
+            return this.role === "owner";
+        },
+        trim: true
     },
 
     password: {
@@ -43,11 +55,8 @@ const userSchema = new mongoose.Schema({
     role: {
         type: String,
         enum: ["player", "owner"],
-        default: "player",
         required: true
     }
 });
 
 module.exports = mongoose.model("User", userSchema);
-
-
