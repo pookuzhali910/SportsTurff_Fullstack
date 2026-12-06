@@ -1,9 +1,11 @@
 
-const User = require("../models/user")
-const brcypt = require("bcrypt")
-const jwt = require("jsonwebtoken")
+const User = require("../models/user");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 
-const registerUser = async(req, res) => {
+
+// REGISTER USER
+const registerUser = async (req, res) => {
     try {
         const {
             name,
@@ -14,62 +16,63 @@ const registerUser = async(req, res) => {
             gender,
             businessName,
             role
-        } = req.body
+        } = req.body;
 
         if (!name || !email || !password || !phone) {
             return res.status(400).json({
                 success: false,
-                message: "all fields are required"
-            })
+                message: "All fields are required"
+            });
         }
 
         if (role !== "player" && role !== "owner") {
             return res.status(400).json({
                 success: false,
                 message: "Invalid role"
-            })
+            });
         }
 
         if (role === "player" && (!age || !gender)) {
             return res.status(400).json({
                 success: false,
                 message: "Age and gender are required"
-            })
+            });
         }
 
         if (role === "owner" && !businessName) {
             return res.status(400).json({
                 success: false,
                 message: "Business name is required"
-            })
+            });
         }
 
-        const existinguser = await User.findOne({ email })
+        const existingUser = await User.findOne({
+            email: email.trim().toLowerCase()
+        });
 
-        if (existinguser) {
+        if (existingUser) {
             return res.status(409).json({
                 success: false,
-                message: "user already exists",
-                data: email
-            })
+                message: "User already exists"
+            });
         }
 
-        const hasedpassword = await brcypt.hash(password, 10)
+        const hashedPassword = await bcrypt.hash(password, 10);
 
         const data = new User({
             name,
-            email,
-            password: hasedpassword,
+            email: email.trim().toLowerCase(),
+            password: hashedPassword,
             phone,
             age: role === "player" ? age : undefined,
             gender: role === "player" ? gender : undefined,
             businessName: role === "owner" ? businessName : undefined,
             role
-        })
+        });
 
-        await data.save()
+        await data.save();
 
-        res.status(200).json({
+        return res.status(201).json({
             success: true,
             message: "Data stored successfully",
             data: {
@@ -78,78 +81,93 @@ const registerUser = async(req, res) => {
                 email: data.email,
                 role: data.role
             }
-        })
+        });
 
-    } catch(error) {
+    } catch (error) {
         if (error.name === "ValidationError") {
-            return res.status(409).json({
+            return res.status(400).json({
                 success: false,
                 message: "Validation error"
-            })
+            });
         }
 
         if (error.code === 11000) {
             return res.status(409).json({
                 success: false,
-                message: "Email exists already"
-            })
+                message: "Email already exists"
+            });
         }
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
-        })
+        });
     }
-}
+};
 
 
-const loginUser = async(req, res) => {
+// LOGIN USER
+const loginUser = async (req, res) => {
     try {
-        const { email, password, role } = req.body
+        const { email, password, role } = req.body;
 
         if (!email || !password || !role) {
             return res.status(400).json({
                 success: false,
                 message: "Email, password and role are required"
-            })
+            });
         }
 
-        const user = await User.findOne({ email })
+        const user = await User.findOne({
+            email: email.trim().toLowerCase()
+        });
+
+        // DEBUG LOGS - CHECK THESE IN BACKEND TERMINAL
+        console.log("Email received:", email);
+        console.log("Database role:", user?.role);
+        console.log("Frontend role:", role);
 
         if (!user) {
             return res.status(400).json({
                 success: false,
-                message: "no user id found"
-            })
+                message: "No user found"
+            });
         }
 
         if (user.role !== role) {
             return res.status(403).json({
                 success: false,
                 message: "Invalid login role"
-            })
+            });
         }
 
-        const validpassword = await brcypt.compare(password, user.password)
+        const validPassword = await bcrypt.compare(
+            password,
+            user.password
+        );
 
-        if (!validpassword) {
+        if (!validPassword) {
             return res.status(400).json({
                 success: false,
-                message: "password is wrong"
-            })
+                message: "Password is wrong"
+            });
         }
 
-        const token = jwt.sign({
-            id: user._id,
-            role: user.role
-        }, process.env.JWT_SECRET, {
-            expiresIn: process.env.JWT_EXPIRES
-        })
+        const token = jwt.sign(
+            {
+                id: user._id,
+                role: user.role
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: process.env.JWT_EXPIRES
+            }
+        );
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             token: token,
-            message: "login success",
+            message: "Login success",
             user: {
                 id: user._id,
                 name: user.name,
@@ -160,34 +178,39 @@ const loginUser = async(req, res) => {
                 businessName: user.businessName,
                 role: user.role
             }
-        })
+        });
 
-    } catch(error) {
-        res.status(500).json({
+    } catch (error) {
+        return res.status(500).json({
             success: false,
             message: error.message
-        })
+        });
     }
-}
+};
 
 
-const getusers = async(req, res) => {
+// GET ALL USERS
+const getusers = async (req, res) => {
     try {
-        const users = await User.find().select("-password")
+        const users = await User.find().select("-password");
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
-            message: "data fetched",
+            message: "Data fetched",
             data: users
-        })
+        });
 
-    } catch(error) {
-        res.status(500).json({
+    } catch (error) {
+        return res.status(500).json({
             success: false,
             message: error.message
-        })
+        });
     }
-}
+};
 
 
-module.exports = { registerUser, loginUser, getusers }
+module.exports = {
+    registerUser,
+    loginUser,
+    getusers
+};

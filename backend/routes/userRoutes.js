@@ -4,8 +4,8 @@ const router = express.Router();
 
 const { registerUser, loginUser, getusers } = require("../controller/userController");
 
-const authMiddleware = require("../middleware/authMiddleware");
-const roleMiddleware = require("../middleware/roleMiddleware");
+const authMiddleware = require("../middleware/authmiddleware");
+const roleMiddleware = require("../middleware/rolemiddleware");
 
 router.post("/register", registerUser);
 router.post("/login", loginUser);
