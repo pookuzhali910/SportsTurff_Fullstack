@@ -8,30 +8,20 @@ function Login() {
         email: "",
         password: ""
     });
-
     const navigate = useNavigate();
-
     function handlechange(e) {
-        setLogindata({
-            ...logindata,
-            [e.target.name]: e.target.value
-        });
+        setLogindata({ ...logindata, [e.target.name]: e.target.value});
     }
-
     const formsubmit = async (e) => {
         e.preventDefault();
-
         try {
             const response = await API.post("/api/users/login", {
                 ...logindata,
                 role: "player"
             });
-
             if (response.data.success === true) {
                 alert("Login Successful");
-
                 localStorage.setItem("token", response.data.token);
-
                 navigate("/player/dashboard", {
                     state: response.data.user
                 });
